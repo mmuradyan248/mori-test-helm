@@ -1,14 +1,13 @@
-{{- if .Values.externalSecrets.enabled }}
+{{- if .Values.metricsServer.enabled }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   finalizers:
-    # The default behaviour is foreground cascading deletion
     - resources-finalizer.argocd.argoproj.io/background
-  name: external-secrets
+  name: metrics-server
   namespace: argo
   annotations:
-    argocd.argoproj.io/sync-wave: "-30"
+    argocd.argoproj.io/sync-wave: "-20"
 spec:
   ignoreDifferences:
   - group: apps
@@ -17,17 +16,12 @@ spec:
     - /spec/replicas
   project: default
   sources:
-  - repoURL: https://charts.external-secrets.io
-    chart: external-secrets
-    targetRevision: 0.9.1
+  - repoURL: https://kubernetes-sigs.github.io/metrics-server/
+    chart: metrics-server
+    targetRevision: 3.13.0             # use latest or desired chart version
     helm:
-      releaseName: external-secrets
       valueFiles:
-      - $values/addons/external-secrets/values/{{ .Values.common.env }}.yaml
-      values: |
-        serviceAccount:
-          annotations: 
-            {{ toYaml .Values.externalSecrets.serviceAccount.annotations | indent 4 }}
+      - $values/addons/metrics-server/values/{{ .Values.common.env }}.yaml
   - repoURL: {{ .Values.common.helmValuesRepository }}
     targetRevision: {{ .Values.common.helmValuesBranch }}
     ref: values
@@ -38,6 +32,6 @@ spec:
     syncOptions:
     - CreateNamespace=true
   destination:
-    namespace: external-secrets
+    namespace: metrics-server
     server: https://kubernetes.default.svc
 {{- end }}

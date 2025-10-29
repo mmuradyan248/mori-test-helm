@@ -29,6 +29,8 @@ externalDns:
   enabled: false
 externalSecrets:
   enabled: false
+metricsServer:
+  enabled: false
 
 ############## 
 #TENANTS
