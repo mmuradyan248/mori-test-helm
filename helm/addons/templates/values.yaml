@@ -1,0 +1,85 @@
+##############
+#COMMON
+##############
+common:
+  hostedZone: "MOCK"
+  region: "MOCK"
+  domain: "MOCK"
+  accountId: "MOCK"
+  env: "MOCK"
+  gitopsBridgeRepository: "MOCK"
+  gitopsBridgeBranch: "MOCK"
+  helmChartsRepository: "MOCK"
+  helmChartsBranch: "MOCK"
+  helmValuesRepository: "MOCK"
+  helmValuesBranch: "MOCK"
+
+##############
+#ADDONS
+##############
+keda:
+  enabled: false
+externalSecrets:
+  enabled: false
+imageUpdater:
+  enabled: false
+mongodb:
+  enabled: false
+externalDns:
+  enabled: false
+externalSecrets:
+  enabled: false
+
+############## 
+#TENANTS
+##############
+tenants:
+  ox-connectors:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-scanner:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-email:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-notification:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-pull-request:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-ticket:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-file-download:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+  ox-report:
+    enabled: true
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: mock
+
+repositories:
+  ox-scanner: "scanner"
+  ox-connectors: "connectors"
+
+############## 
+#AUTH0
+##############
+auth0:

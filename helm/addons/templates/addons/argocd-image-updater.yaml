@@ -1,0 +1,52 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: image-updater
+  namespace: argo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+spec:
+  ignoreDifferences:
+  - group: apps
+    kind: StatefulSet
+    jsonPointers:
+    - /spec/replicas
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+    - /spec/replicas
+  project: default
+  sources:
+  - repoURL: https://argoproj.github.io/argo-helm
+    chart: argocd-image-updater
+    targetRevision: 0.11.0
+    helm:
+      valueFiles:
+      - $values/addons/argocd-image-updater/values/{{ .Values.common.env }}.yaml
+      values: |
+        config:
+          registries:
+          - name: ECR
+            api_url: https://{{ .Values.common.accountId }}.dkr.ecr.{{ .Values.common.region }}.amazonaws.com
+            prefix: {{ .Values.common.accountId }}.dkr.ecr.{{ .Values.common.region }}.amazonaws.com 
+            default: true
+            ping: yes
+            insecure: no
+            credentials: ext:/scripts/ecr-login.sh  #script name should match here and in authScripts 
+            credsexpire: 11h
+            limit: 200
+        serviceAccount:
+          annotations:
+            {{ toYaml .Values.imageUpdater.serviceAccount.annotations }}
+  - repoURL: {{ .Values.common.helmValuesRepository }}
+    targetRevision: {{ .Values.common.helmValuesBranch }}
+    ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+     - CreateNamespace=true
+  destination:
+    namespace: argo
+    server: https://kubernetes.default.svc

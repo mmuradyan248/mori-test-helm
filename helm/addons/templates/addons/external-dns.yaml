@@ -1,0 +1,49 @@
+{{- if .Values.externalDns.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+    # The default behaviour is foreground cascading deletion
+    - resources-finalizer.argocd.argoproj.io/background
+  name: external-dns
+  namespace: argo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+spec:
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+    - /spec/replicas
+  project: default
+  sources:
+  - repoURL: https://charts.bitnami.com/bitnami
+    chart: external-dns
+    targetRevision: 6.27.0
+    helm:
+      values: |
+        domainFilters:
+          - {{ .Values.common.hostedZone }}
+        txtOwnerId: {{ .Values.common.env }}-{{ .Values.common.hostedZone }}
+        txtPrefix: {{ .Values.common.region }}
+        env: {{ .Values.common.env }}
+        aws:
+          region: {{ .Values.common.region }}
+        serviceAccount:
+          annotations: 
+            {{ toYaml .Values.externalDns.serviceAccount.annotations | indent 4 }}
+      valueFiles:
+      - $values/addons/external-dns/values/{{ .Values.common.env }}.yaml
+  - repoURL: {{ .Values.common.helmValuesRepository }}
+    targetRevision: {{ .Values.common.helmValuesBranch }}
+    ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+  destination:
+    namespace: external-dns
+    server: https://kubernetes.default.svc
+{{- end }}

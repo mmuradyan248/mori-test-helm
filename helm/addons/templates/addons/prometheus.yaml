@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+    # The default behaviour is foreground cascading deletion
+    - resources-finalizer.argocd.argoproj.io/background
+  name: prometheus
+  namespace: argo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+spec:
+  ignoreDifferences:
+  - group: apps
+    kind: StatefulSet
+    jsonPointers:
+    - /spec/replicas
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+    - /spec/replicas
+  project: default
+  sources:
+  - repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 60.0.2
+    helm:
+      valueFiles:
+      - $values/addons/prometheus/values/{{ .Values.common.env }}.yaml
+  - repoURL: {{ .Values.common.helmValuesRepository }}
+    targetRevision: {{ .Values.common.helmValuesBranch }}
+    ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+     - ServerSideApply=true
+     - CreateNamespace=true
+  destination:
+    namespace: prometheus
+    server: https://kubernetes.default.svc

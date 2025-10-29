@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: scheduler-plugins
+  namespace: argo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+spec:
+  ignoreDifferences:
+  - group: apps
+    kind: StatefulSet
+    jsonPointers:
+    - /spec/replicas
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+    - /spec/replicas
+  project: default
+  sources:
+  - repoURL: https://gitlab.com/oxsecurity/devops/ox-security-helm-charts.git
+    targetRevision: main
+    path: kubernetes_addons/scheduler-plugins
+    helm:
+      valueFiles:
+      - $values/addons/scheduler-plugins/values/{{ .Values.common.env }}.yaml
+  - repoURL: {{ .Values.common.helmValuesRepository }}
+    targetRevision: {{ .Values.common.helmValuesBranch }}
+    ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+  destination:
+    namespace: scheduler-plugins
+    server: https://kubernetes.default.svc

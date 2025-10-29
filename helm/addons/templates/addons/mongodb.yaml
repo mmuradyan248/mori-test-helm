@@ -1,0 +1,39 @@
+{{- if .Values.mongodb.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+    # The default behaviour is foreground cascading deletion
+    - resources-finalizer.argocd.argoproj.io/background
+  name: mongodb
+  namespace: argo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+spec:
+  ignoreDifferences:
+  - group: apps
+    kind: StatefulSet
+    jsonPointers:
+    - /spec/replicas
+  project: default
+  sources:
+  - repoURL: https://charts.bitnami.com/bitnami
+    chart: mongodb
+    targetRevision: 15.6.9
+    helm:
+      releaseName: mongodb
+      valueFiles:
+      - $values/addons/mongodb/values/{{ .Values.common.env }}.yaml
+  - repoURL: {{ .Values.common.helmValuesRepository }}
+    targetRevision: {{ .Values.common.helmValuesBranch }}
+    ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+  destination:
+    namespace: mongodb
+    server: https://kubernetes.default.svc
+{{- end }}

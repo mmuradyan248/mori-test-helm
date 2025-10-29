@@ -1,0 +1,43 @@
+# apiVersion: argoproj.io/v1alpha1
+# kind: ApplicationSet
+# metadata:
+#   name: ox-tools
+#   namespace: argo
+# spec:
+#   generators:
+#   - git:
+#       repoURL: {{ .Values.common.helmValuesRepository }}
+#       revision: {{ .Values.common.helmValuesBranch }}
+#       directories:
+#       - path: tenants/tools/*
+#   template:
+#     metadata:
+#       name: '{{`{{path.basename}}`}}'
+#     spec:
+#       ignoreDifferences:
+#       - group: keda.sh
+#         kind: ScaledJob
+#         jsonPointers:
+#         - /spec/minReplicaCount
+#       project: "default"
+#       sources:
+#       - repoURL: {{ .Values.common.helmChartsRepository }}
+#         targetRevision: {{ .Values.common.helmChartsBranch }}
+#         path: charts/tools
+#         helm:
+#           releaseName: '{{`{{path.basename}}`}}'
+#           valueFiles:
+#           - $values/tenants/tools/{{`{{path.basename}}`}}/{{ .Values.common.env }}.yaml
+#           - $values/tenants/services/ox-tool-runner/{{ .Values.common.env }}.yaml
+#       - repoURL: {{ .Values.common.helmValuesRepository }}
+#         targetRevision: {{ .Values.common.helmValuesBranch }}
+#         ref: values
+#       destination:
+#         server: https://kubernetes.default.svc
+#         namespace: ox-security
+#       syncPolicy:
+#         automated:
+#           prune: true
+#           selfHeal: true
+#         syncOptions:
+#         - CreateNamespace=true

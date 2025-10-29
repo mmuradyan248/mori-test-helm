@@ -1,0 +1,43 @@
+{{- if .Values.keda.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+    # The default behaviour is foreground cascading deletion
+    - resources-finalizer.argocd.argoproj.io/background
+  name: keda
+  namespace: argo
+  annotations:
+    argocd.argoproj.io/sync-wave: "-30"
+spec:
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+    - /spec/replicas
+  project: default
+  sources:
+  - repoURL: https://kedacore.github.io/charts
+    chart: keda
+    targetRevision: 2.14.2
+    helm:
+      values: |
+        serviceAccount:
+          annotations: 
+            {{ toYaml .Values.keda.serviceAccount.annotations | indent 4 }}
+      valueFiles:
+      - $values/addons/keda/values/{{ .Values.common.env }}.yaml
+  - repoURL: {{ .Values.common.helmValuesRepository }}
+    targetRevision: {{ .Values.common.helmValuesBranch }}
+    ref: values
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    - Validate=false
+  destination:
+    namespace: keda
+    server: https://kubernetes.default.svc
+{{- end }}

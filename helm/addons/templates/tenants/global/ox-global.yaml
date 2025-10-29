@@ -1,0 +1,39 @@
+# apiVersion: argoproj.io/v1alpha1
+# kind: ApplicationSet
+# metadata:
+#   name: ox-global
+#   namespace: argo
+#   annotations:
+#     argocd.argoproj.io/sync-wave: "-5"
+# spec:
+#   generators:
+#   - git:
+#       repoURL: {{ .Values.common.helmValuesRepository }}
+#       revision: {{ .Values.common.helmValuesBranch }}
+#       directories:
+#       - path: tenants/global/*
+#   template:
+#     metadata:
+#       name: '{{`{{path.basename}}`}}'
+#     spec:
+#       project: "default"
+#       sources:
+#       - repoURL: {{ .Values.common.helmChartsRepository }}
+#         targetRevision: {{ .Values.common.helmChartsBranch }}
+#         path: charts/global/{{`{{path.basename}}`}}
+#         helm:
+#           releaseName: '{{`{{path.basename}}`}}'
+#           valueFiles:
+#           - $values/tenants/global/{{`{{path.basename}}`}}/{{ .Values.common.env }}.yaml
+#       - repoURL: {{ .Values.common.helmValuesRepository }}
+#         targetRevision: {{ .Values.common.helmValuesBranch }}
+#         ref: values
+#       destination:
+#         server: https://kubernetes.default.svc
+#         namespace: ox-security
+#       syncPolicy:
+#         automated:
+#           prune: true
+#           selfHeal: true
+#         syncOptions:
+#         - CreateNamespace=true

@@ -1,0 +1,85 @@
+# apiVersion: argoproj.io/v1alpha1
+# kind: ApplicationSet
+# metadata:
+#   name: ox-services
+#   namespace: argo
+# spec:
+#   goTemplate: true
+#   goTemplateOptions: ["missingkey=error"]
+#   generators:
+#   - git:
+#       repoURL: {{ .Values.common.helmValuesRepository }}
+#       revision: {{ .Values.common.helmValuesBranch }}
+#       directories:
+#       - path: tenants/services/*
+#       values:
+#         repositories: |
+#           {{ range $key, $value := .Values.repositories }}
+#           '{{ $key }}' : {{ $value }}
+#           {{ end }}
+#         appServiceAccountAnnotations: |
+#           {{ range $key, $value := .Values.tenants }}
+#           {{ if and (ne $value nil) $value.enabled (ne nil $value.serviceAccount) }}
+#           '{{ $key }}' : {{ $value.serviceAccount.annotations | toJson }}
+#           {{ end }}
+#           {{ end }}
+#   template:
+#     metadata:
+#       annotations:
+#         notifications.argoproj.io/subscribe.on-deployed.slack: qa-app-deployment-notifications
+#         argocd-image-updater.argoproj.io/image-list: "{{`{{.path.basename}}`}}=472441269583.dkr.ecr.eu-west-1.amazonaws.com/{{`{{ get (.values.repositories | fromYaml) .path.basename }}`}}"
+#         argocd-image-updater.argoproj.io/image-collector.helm.image-tag: default.image.version
+#         argocd-image-updater.argoproj.io/image-collector.helm.image-name: default.image.repository
+#         argocd-image-updater.argoproj.io/image-collector.update-strategy: newest-build
+#         argocd-image-updater.argoproj.io/git-repository: https://gitlab.com/oxsecurity/devops/ox-security-helm-values.git
+#         argocd-image-updater.argoproj.io/write-back-method: git
+#         argocd-image-updater.argoproj.io/git-branch: onprem3
+#         argocd-image-updater.argoproj.io/image-collector.allow-tags: regexp:v.*
+#         argocd-image-updater.argoproj.io/write-back-target: "helmvalues:/tenants/services/'{{`{{ .path.basename }}`}}'/{{ .Values.common.env }}.yaml"
+#       name: '{{`{{.path.basename}}`}}'
+#     spec:
+#       ignoreDifferences:
+#       - group: apps
+#         kind: Deployment
+#         jsonPointers:
+#         - /spec/replicas
+#       - group: keda.sh
+#         kind: ScaledJob
+#         jsonPointers:
+#         - /spec/minReplicaCount
+#       project: "default"
+#       source:
+#         repoURL: {{ .Values.common.helmValuesRepository }}
+#       sources:
+#       - repoURL: {{ .Values.common.helmChartsRepository }}
+#         targetRevision: {{ .Values.common.helmChartsBranch }}
+#         path: charts/services/{{`{{.path.basename}}`}}
+#         helm:
+#           releaseName: '{{`{{ .path.basename }}`}}'
+#           values: >
+#             {{`{{ if hasKey (.values.appServiceAccountAnnotations | fromYaml) .path.basename }}`}}
+#             default:
+#               serviceAccounts:
+#                 '{{`{{ trimPrefix "ox-" .path.basename }}`}}':
+#                   annotations:
+#                     {{`{{ (get (.values.appServiceAccountAnnotations | fromYaml) .path.basename) | toYaml }}`}}
+#             {{`{{ end }}`}}
+#           valueFiles:
+#           - $values/tenants/services/{{`{{.path.basename}}`}}/{{ .Values.common.env }}.yaml
+#           parameters:
+#             - name: "default.common.domain"
+#               value: "{{ .Values.common.domain }}"
+#             - name: "default.common.hostedZone"
+#               value: "{{ .Values.common.hostedZone }}"
+#       - repoURL: {{ .Values.common.helmValuesRepository }}
+#         targetRevision: {{ .Values.common.helmValuesBranch }}
+#         ref: values
+#       destination:
+#         server: https://kubernetes.default.svc
+#         namespace: ox-security
+#       syncPolicy:
+#         automated:
+#           prune: false
+#           selfHeal: true
+#         syncOptions:
+#         - CreateNamespace=true 
